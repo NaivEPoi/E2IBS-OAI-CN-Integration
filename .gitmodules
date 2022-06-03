@@ -1,6 +1,3 @@
-[submodule "component/oai-amf"]
-	path = component/oai-amf
-	url = https://github.com/cablelabs/OAI-CN-AMF-5G-SI-Authentication
 [submodule "component/oai-smf"]
 	path = component/oai-smf
 	url = https://gitlab.eurecom.fr/oai/cn5g/oai-cn5g-smf.git
@@ -28,3 +25,6 @@
 [submodule "component/dsnf"]
 	path = component/dsnf
 	url = https://github.com/cablelabs/DSnF-5G-SI-Authentication.git
+[submodule "component/oai-amf"]
+	path = component/oai-amf
+	url = https://github.com/cablelabs/OAI-CN-AMF-5G-SI-Authentication
