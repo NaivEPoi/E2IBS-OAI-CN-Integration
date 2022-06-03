@@ -69,7 +69,7 @@ function usage {
 }
 
 NRF_BRANCH='v1.3.0'
-AMF_BRANCH='v1.3.0'
+AMF_BRANCH='SI_Auth'
 SMF_BRANCH='v1.3.0'
 SPGWU_BRANCH='v1.1.5'
 AUSF_BRANCH='v1.3.0'
