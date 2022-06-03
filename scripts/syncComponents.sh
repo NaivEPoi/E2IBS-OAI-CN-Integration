@@ -68,15 +68,16 @@ function usage {
     echo ""
 }
 
-NRF_BRANCH='master'
-AMF_BRANCH='master'
-SMF_BRANCH='master'
-SPGWU_BRANCH='master'
-AUSF_BRANCH='master'
-UDM_BRANCH='master'
-UDR_BRANCH='master'
-UPF_VPP_BRANCH='master'
-NSSF_BRANCH='master'
+NRF_BRANCH='v1.3.0'
+AMF_BRANCH='v1.3.0'
+SMF_BRANCH='v1.3.0'
+SPGWU_BRANCH='v1.1.5'
+AUSF_BRANCH='v1.3.0'
+UDM_BRANCH='v1.3.0'
+UDR_BRANCH='v1.3.0'
+UPF_VPP_BRANCH='v1.3.0'
+NSSF_BRANCH='v1.3.0'
+DSNF_BRANCH='main'
 
 doDefault=1
 
@@ -163,6 +164,7 @@ echo "OAI-UDM     component branch : ${UDM_BRANCH}"
 echo "OAI-UDR     component branch : ${UDR_BRANCH}"
 echo "OAI-UPF-VPP component branch : ${UPF_VPP_BRANCH}"
 echo "OAI-NSSF    component branch : ${NSSF_BRANCH}"
+echo "DSNF        component branch : ${DSNF_BRANCH}"
 echo "---------------------------------------------------------"
 
 # First do a clean-up
@@ -257,6 +259,15 @@ else
         git checkout $NSSF_BRANCH > /dev/null 2>&1
     else
         git checkout -b $NSSF_BRANCH origin/$NSSF_BRANCH > /dev/null 2>&1
+    fi
+    popd
+    pushd component/oai-dsnf
+    git fetch --prune > /dev/null 2>&1
+    git branch -D $DSNF_BRANCH > /dev/null 2>&1
+    if [[ $? -ne 0 ]]; then
+        git checkout $DSNF_BRANCH > /dev/null 2>&1
+    else
+        git checkout -b $DSNF_BRANCH origin/$DSNF_BRANCH > /dev/null 2>&1
     fi
     popd
 fi
