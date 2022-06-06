@@ -5,3 +5,4 @@ ci-scripts/temp/ci-*.sh
 deploy_results_oai_cn5g.html
 ds_tester_results_oai_cn5g.html
 cn5g_fed_docker_logs.zip
+.vscode
