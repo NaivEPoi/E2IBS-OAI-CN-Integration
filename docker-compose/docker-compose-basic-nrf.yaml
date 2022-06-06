@@ -178,6 +178,9 @@ services:
             - AUSF_PORT=80
             - AUSF_API_VERSION=v1
             - AUSF_FQDN=oai-ausf
+            - DSNF_IPV4_ADDR=192.168.70.140
+            - DSNF_PORT=9898
+            - DSNF_API_NAME=getKey
         depends_on:
             - mysql
             - oai-nrf
@@ -301,6 +304,14 @@ services:
         networks:
             public_net:
                 ipv4_address: 192.168.70.135
+    dsnf:
+        container_name: "dsnf"
+        image: dsnf
+        depends_on:
+            - oai-ext-dn
+        networks:
+            public_net:
+                ipv4_address: 192.168.70.140
 networks:
     # public_net:
     #     external:
