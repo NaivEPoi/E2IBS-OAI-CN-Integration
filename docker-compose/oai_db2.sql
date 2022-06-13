@@ -253,7 +253,8 @@ INSERT INTO `AuthenticationSubscription` (`ueid`, `authenticationMethod`, `encPe
 ('208950000000130', '5G_AKA', '0C0A34601D4F07677303652C0462535B', '0C0A34601D4F07677303652C0462535B', '{\"sqn\": \"000000000020\", \"sqnScheme\": \"NON_TIME_BASED\", \"lastIndexes\": {\"ausf\": 0}}', '8000', 'milenage', '63bfa50ee6523365ff14c1f45f88737d', NULL, NULL, NULL, NULL, '208950000000130'),
 ('208950000000131', '5G_AKA', '0C0A34601D4F07677303652C0462535B', '0C0A34601D4F07677303652C0462535B', '{\"sqn\": \"000000000020\", \"sqnScheme\": \"NON_TIME_BASED\", \"lastIndexes\": {\"ausf\": 0}}', '8000', 'milenage', '63bfa50ee6523365ff14c1f45f88737d', NULL, NULL, NULL, NULL, '208950000000131'),
 -- test sim
-('001019990000001', '5G_AKA', '00112233445566778899aabbccddeeff', '00112233445566778899aabbccddeeff', '{\"sqn\": \"000000000020\", \"sqnScheme\": \"NON_TIME_BASED\", \"lastIndexes\": {\"ausf\": 0}}', '8000', 'milenage', '84d4c9c08b4f482861e3a9c6c35bc4d8', NULL, NULL, NULL, NULL, '208950000000131');
+('001019990000001', '5G_AKA', '00112233445566778899aabbccddeeff', '00112233445566778899aabbccddeeff', '{\"sqn\": \"000000000020\", \"sqnScheme\": \"NON_TIME_BASED\", \"lastIndexes\": {\"ausf\": 0}}', '8000', 'milenage', '84d4c9c08b4f482861e3a9c6c35bc4d8', NULL, NULL, NULL, NULL, '001019990000001'),
+('001019990000002', '5G_AKA', '00112233445566778899aabbccddeeff', '00112233445566778899aabbccddeeff', '{\"sqn\": \"000000000020\", \"sqnScheme\": \"NON_TIME_BASED\", \"lastIndexes\": {\"ausf\": 0}}', '8000', 'milenage', '84d4c9c08b4f482861e3a9c6c35bc4d8', NULL, NULL, NULL, NULL, '001019990000002');
 -- --------------------------------------------------------
 
 --
