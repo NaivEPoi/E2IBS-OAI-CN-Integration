@@ -27,9 +27,11 @@ import subprocess
 import time
 import logging
 import argparse
+import sys
 
 logging.basicConfig(
     level=logging.DEBUG,
+    stream=sys.stdout,
     format="[%(asctime)s] %(name)s:%(levelname)s: %(message)s"
 )
 
@@ -52,8 +54,8 @@ def _parse_args() -> argparse.Namespace:
         python3 core-network.py --type start-basic
         python3 core-network.py --type start-basic-vpp
         python3 core-network.py --type stop-mini
-        python3 core-network.py --type start-mini --fqdn no --scenario 1
-        python3 core-network.py --type start-basic --fqdn no --scenario 1'''
+        python3 core-network.py --type start-mini --scenario 2
+        python3 core-network.py --type start-basic --scenario 2'''
 
     parser = argparse.ArgumentParser(description='OAI 5G CORE NETWORK DEPLOY',
                                     epilog=example_text,
@@ -67,14 +69,6 @@ def _parse_args() -> argparse.Namespace:
         choices=['start-mini', 'start-basic', 'start-basic-vpp', 'stop-mini', 'stop-basic', 'stop-basic-vpp'],
         help='Functional type of 5g core network ("start-mini"|"start-basic"|"start-basic-vpp"|"stop-mini"|"stop-basic"|"stop-basic-vpp")',
     )
-    # Deployment scenario with FQDN/IP based
-    parser.add_argument(
-        '--fqdn', '-fq',
-        action='store',
-        choices=['yes', 'no'],
-        default='yes',
-        help='Deployment scenario with FQDN ("yes"|"no")',
-    )
     # Deployment scenario with NRF/ without NRF
     parser.add_argument(
         '--scenario', '-s',
@@ -83,32 +77,72 @@ def _parse_args() -> argparse.Namespace:
         default='1',
         help='Scenario with NRF ("1") and without NRF ("2")',
     )
+	# Automatic PCAP capture
+    parser.add_argument(
+        '--capture', '-c',
+        action='store',
+        help='Add an automatic PCAP capture on docker networks to CAPTURE file',
+    )
     return parser.parse_args()
 
-def deploy(file_name, ct):
+def deploy(file_name, extra_interface=False):
     """Deploy the containers using the docker-compose template
 
     Returns:
         None
     """
-    # Before deploy adapting with fqdn/ip
-    if args.fqdn == 'no':
-        subprocess.run(f'sed -i -e "s#USE_FQDN_DNS=yes#USE_FQDN_DNS=no#g" {file_name}', shell=True)
-        subprocess.run(f'sed -i -e "s#USE_FQDN_NRF=yes#USE_FQDN_NRF=no#g" {file_name}', shell=True)
-    elif args.fqdn == 'yes':
-        subprocess.run(f'sed -i -e "s#USE_FQDN_DNS=no#USE_FQDN_DNS=yes#g" {file_name}', shell=True)
-        subprocess.run(f'sed -i -e "s#USE_FQDN_NRF=no#USE_FQDN_NRF=yes#g" {file_name}', shell=True)
     logging.debug('\033[0;34m Starting 5gcn components... Please wait\033[0m....')
+    # The assumption is that all services described in docker-compose files
+    # have explicit or built-in health checks.
+    cmd = f'docker-compose -f {file_name} config --services | wc -l'
+    res = run_cmd(cmd, True)
+    ct = int(res)
 
-    cmd = f'docker-compose -f {file_name} up -d'
-    res = run_cmd(cmd)
+    if args.capture is None:
+        # When no capture, just deploy all at once.
+        cmd = f'docker-compose -f {file_name} up -d'
+        res = run_cmd(cmd, False)
+    else:
+        # First just deploy mysql container, all docker networks will be up.
+        cmd = f'docker-compose -f {file_name} up -d mysql'
+        res = run_cmd(cmd, False)
+        if res is None:
+            exit(f'\033[0;31m Incorrect/Unsupported executing command {cmd}')
+        print(res)
+        # Then we can start the capture on the "demo-oai" interface.
+        # When we undeploy, the process will terminate automatically.
+        # Explanation of the capture filter:
+        #  - On all containers but oai-ext-dn
+        #   * `not arp`                 --> NO ARP packets
+        #   * `not port 53`             --> NO DNS requests from any container
+        #   * `not port 2152`           --> When running w/ OAI RF simulator, remove all GTP packets
+        #  - On oai-ext-dn container
+        #   * `icmp`                    --> Only ping packets
+        cmd = f'nohup sudo tshark -i demo-oai -f "(not host 192.168.70.135 and not arp and not port 53 and not port 2152) or (host 192.168.70.135 and icmp)" -w {args.capture} > /dev/null 2>&1 &'
+        if extra_interface:
+            cmd = re.sub('-i demo-oai', '-i demo-oai -i cn5g-core', cmd)
+            cmd = re.sub('70', '73', cmd)
+        res = run_cmd(cmd, False)
+        if res is None:
+            exit(f'\033[0;31m Incorrect/Unsupported executing command {cmd}')
+        cmd = f'sleep 20; sudo chmod 666 {args.capture}'
+        run_cmd(cmd)
+        # Finally deploy the rest of the network functions.
+        cmd = f'docker-compose -f {file_name} up -d'
+        res = run_cmd(cmd, False)
+    # sometimes first try does not go through
+    if args.capture is not None:
+        cmd = f'sudo chmod 666 {args.capture}'
+        run_cmd(cmd)
     if res is None:
         exit(f'\033[0;31m Incorrect/Unsupported executing command {cmd}')
     print(res)
     logging.debug('\033[0;32m OAI 5G Core network started, checking the health status of the containers... takes few secs\033[0m....')
-    for x in range(40):
+    notSilentForFirstTime = False
+    for x in range(50):
         cmd = f'docker-compose -f {file_name} ps -a'
-        res = run_cmd(cmd)
+        res = run_cmd(cmd, notSilentForFirstTime)
+        notSilentForFirstTime = True
         if res is None:
             exit(f'\033[0;31m Incorrect/Unsupported executing command "{cmd}"')
         time.sleep(2)
@@ -130,8 +164,8 @@ def undeploy(file_name):
         None
     """
     logging.debug('\033[0;34m UnDeploying OAI 5G core components\033[0m....')
-    cmd = f'docker-compose -f {file_name} down'
-    res = run_cmd(cmd)
+    cmd = f'docker-compose -f {file_name} down -t 0'
+    res = run_cmd(cmd, False)
     if res is None:
         exit(f'\033[0;31m Incorrect/Unsupported executing command {cmd}')
     print(res)
@@ -150,25 +184,50 @@ def check_config(file_name):
     if args.scenario == '1':
         logging.debug('\033[0;34m Checking if AMF, SMF and UPF registered with nrf core network\033[0m....')
         cmd = 'curl -s -X GET http://192.168.70.130/nnrf-nfm/v1/nf-instances?nf-type="AMF" | grep -o "192.168.70.132"'
-        amf_registration_nrf = run_cmd(cmd)
+        amf_registration_nrf = run_cmd(cmd, False)
+        if amf_registration_nrf is not None:
+            print(amf_registration_nrf)
         cmd = 'curl -s -X GET http://192.168.70.130/nnrf-nfm/v1/nf-instances?nf-type="SMF" | grep -o "192.168.70.133"'
-        smf_registration_nrf = run_cmd(cmd)
+        smf_registration_nrf = run_cmd(cmd, False)
+        if smf_registration_nrf is not None:
+            print(smf_registration_nrf)
         if file_name == BASIC_VPP_W_NRF:
-            cmd = 'curl -s -X GET http://192.168.70.130/nnrf-nfm/v1/nf-instances?nf-type="UPF" | grep -o "192.168.70.202"'
+            cmd = 'curl -s -X GET http://192.168.70.130/nnrf-nfm/v1/nf-instances?nf-type="UPF" | grep -o "192.168.70.201"'
         else:
             cmd = 'curl -s -X GET http://192.168.70.130/nnrf-nfm/v1/nf-instances?nf-type="UPF" | grep -o "192.168.70.134"'
-        upf_registration_nrf = run_cmd(cmd)
-        cmd = 'curl -s -X GET http://192.168.70.130/nnrf-nfm/v1/nf-instances?nf-type="SMF"'
-        sample_registration = run_cmd(cmd)
-        logging.debug(f'\033[0;34m For example: oai-smf Registration with oai-nrf can be checked on this url /nnrf-nfm/v1/nf-instances?nf-type="SMF" {sample_registration}\033[0m....')
-        if amf_registration_nrf is None or smf_registration_nrf is None or upf_registration_nrf is None:
+        upf_registration_nrf = run_cmd(cmd, False)
+        if upf_registration_nrf is not None:
+            print(upf_registration_nrf)
+        if file_name == BASIC_VPP_W_NRF or file_name == BASIC_W_NRF:
+            logging.debug('\033[0;34m Checking if AUSF, UDM and UDR registered with nrf core network\033[0m....')
+            cmd = 'curl -s -X GET http://192.168.70.130/nnrf-nfm/v1/nf-instances?nf-type="AUSF" | grep -o "192.168.70.138"'
+            ausf_registration_nrf = run_cmd(cmd, False)
+            if ausf_registration_nrf is not None:
+                print(ausf_registration_nrf)
+            cmd = 'curl -s -X GET http://192.168.70.130/nnrf-nfm/v1/nf-instances?nf-type="UDM" | grep -o "192.168.70.137"'
+            udm_registration_nrf = run_cmd(cmd, False)
+            if udm_registration_nrf is not None:
+                print(udm_registration_nrf)
+            cmd = 'curl -s -X GET http://192.168.70.130/nnrf-nfm/v1/nf-instances?nf-type="UDR" | grep -o "192.168.70.136"'
+            udr_registration_nrf = run_cmd(cmd, False)
+            if udr_registration_nrf is not None:
+                print(udr_registration_nrf)
+        else:
+            ausf_registration_nrf = True
+            udm_registration_nrf = True
+            udr_registration_nrf = True
+        if amf_registration_nrf is None or smf_registration_nrf is None or upf_registration_nrf is None or \
+           ausf_registration_nrf is None or udm_registration_nrf is None or udr_registration_nrf is None:
              logging.error('\033[0;31m Registration problem with NRF, check the reason manually\033[0m....')
         else:
-            logging.debug('\033[0;32m AMF, SMF and UPF are registered to NRF\033[0m....')
+            if file_name == BASIC_VPP_W_NRF or file_name == BASIC_W_NRF:
+                logging.debug('\033[0;32m AUSF, UDM, UDR, AMF, SMF and UPF are registered to NRF\033[0m....')
+            else:
+                logging.debug('\033[0;32m AMF, SMF and UPF are registered to NRF\033[0m....')
         if file_name == BASIC_VPP_W_NRF:
             logging.debug('\033[0;34m Checking if SMF is able to connect with UPF\033[0m....')
             cmd1 = 'docker logs oai-smf | grep "Received N4 ASSOCIATION SETUP RESPONSE from an UPF"'
-            cmd2 = 'docker logs oai-smf | grep "Node ID Type FQDN: gw1"'
+            cmd2 = 'docker logs oai-smf | grep "Node ID Type FQDN: vpp-upf"'
             upf_logs1 = run_cmd(cmd1)
             upf_logs2 = run_cmd(cmd2)
             if upf_logs1 is None or upf_logs2 is None:
@@ -237,7 +296,9 @@ def check_config(file_name):
             logging.debug('\033[0;32m UPF receiving heathbeats from SMF\033[0m....')
     logging.debug('\033[0;32m OAI 5G Core network is configured and healthy\033[0m....')
 
-def run_cmd(cmd):
+def run_cmd(cmd, silent=True):
+    if not silent:
+        logging.debug(cmd)
     result = None
     try:
         res = subprocess.run(cmd,
@@ -256,27 +317,24 @@ if __name__ == '__main__':
     if args.type == 'start-mini':
         # Mini function with NRF
         if args.scenario == '1':
-            deploy(MINI_W_NRF, 5)
+            deploy(MINI_W_NRF)
         # Mini function without NRF
         elif args.scenario == '2':
-            deploy(MINI_NO_NRF, 4)
+            deploy(MINI_NO_NRF)
     elif args.type == 'start-basic':
         # Basic function with NRF
         if args.scenario == '1':
-            deploy(BASIC_W_NRF, 8)
+            deploy(BASIC_W_NRF)
         # Basic function without NRF
         elif args.scenario == '2':
-            deploy(BASIC_NO_NRF, 7)
+            deploy(BASIC_NO_NRF)
     elif args.type == 'start-basic-vpp':
-        if args.fqdn == 'yes':
-            logging.error('Configuration not supported yet')
-            exit(-1)
         # Basic function with NRF and VPP-UPF
         if args.scenario == '1':
-            deploy(BASIC_VPP_W_NRF, 8)
+            deploy(BASIC_VPP_W_NRF, True)
         # Basic function without NRF but with VPP-UPF
         elif args.scenario == '2':
-            deploy(BASIC_VPP_NO_NRF, 7)
+            deploy(BASIC_VPP_NO_NRF, True)
     elif args.type == 'stop-mini':
         if args.scenario == '1':
             undeploy(MINI_W_NRF)

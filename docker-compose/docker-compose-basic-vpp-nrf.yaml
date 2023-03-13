@@ -2,10 +2,10 @@ version: '3.8'
 services:
     mysql:
         container_name: "mysql"
-        image: mysql:5.7
+        image: mysql:8.0
         volumes:
-            - ./oai_db2.sql:/docker-entrypoint-initdb.d/oai_db.sql
-            - ./mysql-healthcheck2.sh:/tmp/mysql-healthcheck.sh
+            - ./database/oai_db2.sql:/docker-entrypoint-initdb.d/oai_db.sql
+            - ./healthscripts/mysql-healthcheck2.sh:/tmp/mysql-healthcheck.sh
         environment:
             - TZ=Europe/Paris
             - MYSQL_DATABASE=oai_db
@@ -16,121 +16,82 @@ services:
             test: /bin/bash -c "/tmp/mysql-healthcheck.sh"
             interval: 10s
             timeout: 5s
-            retries: 5
+            retries: 30
         networks:
             public_net:
                 ipv4_address: 192.168.70.131
     oai-udr:
         container_name: "oai-udr"
-        image: oai-udr:latest
+        image: oaisoftwarealliance/oai-udr:develop
         environment:
             - TZ=Europe/Paris
-            - INSTANCE=0
-            - PID_DIRECTORY=/var/run
+            - UDR_NAME=OAI_UDR
             - UDR_INTERFACE_NAME_FOR_NUDR=eth0
-            - UDR_INTERFACE_PORT_FOR_NUDR=80
-            - UDR_INTERFACE_HTTP2_PORT_FOR_NUDR=8080
-            - UDR_API_VERSION=v1
             - MYSQL_IPV4_ADDRESS=192.168.70.131
             - MYSQL_USER=test
             - MYSQL_PASS=test
             - MYSQL_DB=oai_db
             - WAIT_MYSQL=120
+            - USE_FQDN_DNS=yes
+            - REGISTER_NRF=yes
+            - NRF_IPV4_ADDRESS=192.168.70.130
+            - NRF_FQDN=oai-nrf
         depends_on:
             - mysql
             - oai-nrf
         networks:
             public_net:
                 ipv4_address: 192.168.70.136
-        volumes:
-            - ./udr-healthcheck.sh:/openair-udr/bin/udr-healthcheck.sh
-        healthcheck:
-            test: /bin/bash -c "/openair-udr/bin/udr-healthcheck.sh"
-            interval: 10s
-            timeout: 5s
-            retries: 5
     oai-udm:
         container_name: "oai-udm"
-        image: oai-udm:latest
+        image: oaisoftwarealliance/oai-udm:develop
         environment:
             - TZ=Europe/Paris
-            - INSTANCE=0
-            - PID_DIRECTORY=/var/run
             - UDM_NAME=OAI_UDM
             - SBI_IF_NAME=eth0
-            - SBI_PORT=80
-            - UDM_VERSION_NB=v1
+            - REGISTER_NRF=yes
             - USE_FQDN_DNS=yes
             - UDR_IP_ADDRESS=192.168.70.136
-            - UDR_PORT=80
-            - UDR_VERSION_NB=v1
             - UDR_FQDN=oai-udr
+            - NRF_IPV4_ADDRESS=192.168.70.130
+            - NRF_FQDN=oai-nrf
         depends_on:
             - oai-udr
         networks:
             public_net:
                 ipv4_address: 192.168.70.137
-        volumes:
-            - ./udm-healthcheck.sh:/openair-udm/bin/udm-healthcheck.sh
-        healthcheck:
-            test: /bin/bash -c "/openair-udm/bin/udm-healthcheck.sh"
-            interval: 10s
-            timeout: 5s
-            retries: 5
     oai-ausf:
         container_name: "oai-ausf"
-        image: oai-ausf:latest
+        image: oaisoftwarealliance/oai-ausf:develop
         environment:
             - TZ=Europe/Paris
-            - INSTANCE_ID=0
-            - PID_DIR=/var/run
             - AUSF_NAME=OAI_AUSF
             - SBI_IF_NAME=eth0
-            - SBI_PORT=80
             - USE_FQDN_DNS=yes
+            - REGISTER_NRF=yes
             - UDM_IP_ADDRESS=192.168.70.137
-            - UDM_PORT=80
-            - UDM_VERSION_NB=v1
             - UDM_FQDN=oai-udm
+            - NRF_IPV4_ADDRESS=192.168.70.130
+            - NRF_FQDN=oai-nrf
         depends_on:
             - oai-udm
         networks:
             public_net:
                 ipv4_address: 192.168.70.138
-        volumes:
-            - ./ausf-healthcheck.sh:/openair-ausf/bin/ausf-healthcheck.sh
-        healthcheck:
-            test: /bin/bash -c "/openair-ausf/bin/ausf-healthcheck.sh"
-            interval: 10s
-            timeout: 5s
-            retries: 5
     oai-nrf:
         container_name: "oai-nrf"
-        image: oai-nrf:latest
+        image: oaisoftwarealliance/oai-nrf:develop
         environment:
+            - TZ=Europe/Paris
             - NRF_INTERFACE_NAME_FOR_SBI=eth0
-            - NRF_INTERFACE_PORT_FOR_SBI=80
-            - NRF_INTERFACE_HTTP2_PORT_FOR_SBI=9090
-            - NRF_API_VERSION=v1
-            - INSTANCE=0
-            - PID_DIRECTORY=/var/run
         networks:
             public_net:
                 ipv4_address: 192.168.70.130
-        volumes:
-            - ./nrf-healthcheck.sh:/openair-nrf/bin/nrf-healthcheck.sh
-        healthcheck:
-            test: /bin/bash -c "/openair-nrf/bin/nrf-healthcheck.sh"
-            interval: 10s
-            timeout: 5s
-            retries: 5
     oai-amf:
         container_name: "oai-amf"
-        image: oai-amf:latest
+        image: oaisoftwarealliance/oai-amf:develop
         environment:
             - TZ=Europe/paris
-            - INSTANCE=0
-            - PID_DIRECTORY=/var/run
             - MCC=208
             - MNC=95
             - REGION_ID=128
@@ -146,132 +107,125 @@ services:
             - PLMN_SUPPORT_MCC=208
             - PLMN_SUPPORT_MNC=95
             - PLMN_SUPPORT_TAC=0xa000
+            # Slice 0 (222, 123)
             - SST_0=222
             - SD_0=123
-            - SST_1=1
+            # Slice 0 (128, 12)
+            - SST_1=128
             - SD_1=12
             - AMF_INTERFACE_NAME_FOR_NGAP=eth0
             - AMF_INTERFACE_NAME_FOR_N11=eth0
+            # One single SMF instance
             - SMF_INSTANCE_ID_0=1
             - SMF_FQDN_0=oai-smf
             - SMF_IPV4_ADDR_0=192.168.70.133
-            - SMF_HTTP_VERSION_0=v1
             - SELECTED_0=true
-            - SMF_INSTANCE_ID_1=2
-            - SMF_FQDN_1=oai-smf
-            - SMF_IPV4_ADDR_1=0.0.0.0
-            - SMF_HTTP_VERSION_1=v1
-            - SELECTED_1=false
-            - MYSQL_SERVER=192.168.70.131
-            - MYSQL_USER=root
-            - MYSQL_PASS=linux
-            - MYSQL_DB=oai_db
-            - OPERATOR_KEY=63bfa50ee6523365ff14c1f45f88737d
-            - NRF_IPV4_ADDRESS=192.168.70.130
-            - NRF_PORT=80
             - NF_REGISTRATION=yes
             - SMF_SELECTION=yes
             - USE_FQDN_DNS=yes
             - EXTERNAL_AUSF=yes
-            - NRF_API_VERSION=v1
+            - EXTERNAL_UDM=no
+            - EXTERNAL_NSSF=no
+            - NRF_IPV4_ADDRESS=192.168.70.130
             - NRF_FQDN=oai-nrf
             - AUSF_IPV4_ADDRESS=192.168.70.138
-            - AUSF_PORT=80
-            - AUSF_API_VERSION=v1
             - AUSF_FQDN=oai-ausf
+            - UDM_IPV4_ADDRESS=192.168.70.137
+            - UDM_FQDN=oai-udm
         depends_on:
             - mysql
             - vpp-upf
             - oai-ext-dn
             - oai-ausf
-        volumes:
-            - ./amf-healthcheck.sh:/openair-amf/bin/amf-healthcheck.sh
-        healthcheck:
-            test: /bin/bash -c "/openair-amf/bin/amf-healthcheck.sh"
-            interval: 10s
-            timeout: 15s
-            retries: 5
         networks:
             public_net:
                 ipv4_address: 192.168.70.132
     oai-smf:
         container_name: "oai-smf"
-        image: oai-smf:latest
+        image: oaisoftwarealliance/oai-smf:develop
         environment:
             - TZ=Europe/Paris
-            - INSTANCE=0
-            - PID_DIRECTORY=/var/run
             - SMF_INTERFACE_NAME_FOR_N4=eth0
             - SMF_INTERFACE_NAME_FOR_SBI=eth0
-            - SMF_INTERFACE_PORT_FOR_SBI=80
-            - SMF_INTERFACE_HTTP2_PORT_FOR_SBI=9090
-            - SMF_API_VERSION=v1
-            - DEFAULT_DNS_IPV4_ADDRESS=192.168.18.129
-            - DEFAULT_DNS_SEC_IPV4_ADDRESS=192.168.18.129
+            - DEFAULT_DNS_IPV4_ADDRESS=172.21.3.100
+            - DEFAULT_DNS_SEC_IPV4_ADDRESS=8.8.8.8
             - AMF_IPV4_ADDRESS=192.168.70.132
-            - AMF_PORT=80
-            - AMF_API_VERSION=v1
             - AMF_FQDN=oai-amf
             - UDM_IPV4_ADDRESS=192.168.70.137
-            - UDM_PORT=80
-            - UDM_API_VERSION=v1
             - UDM_FQDN=oai-udm
-            - UPF_IPV4_ADDRESS=192.168.70.202
-            - UPF_FQDN_0=gw1.vppupf.node.5gcn.mnc95.mcc208.3gppnetwork.org
+            - UPF_IPV4_ADDRESS=192.168.70.201
+            - UPF_FQDN_0=vpp-upf.node.5gcn.mnc95.mcc208.3gppnetwork.org
             - NRF_IPV4_ADDRESS=192.168.70.130
-            - NRF_PORT=80
-            - NRF_API_VERSION=v1
             - NRF_FQDN=oai-nrf
+            - DEFAULT_CSCF_IPV4_ADDRESS=127.0.0.1  # only needed when ims is being used
+            - USE_LOCAL_SUBSCRIPTION_INFO=yes  #Set to yes if SMF uses local subscription information instead of from an UDM
             - REGISTER_NRF=yes
             - DISCOVER_UPF=yes
             - USE_FQDN_DNS=yes
-            - USE_NETWORK_INSTANCE=yes
-            - DNN_RANGE1=12.1.1.2 - 12.1.1.128
-            - DNN_RANGE0=12.2.1.2 - 12.2.1.128
-            - DNN_NI1=default
+            - ENABLE_USAGE_REPORTING=yes
+            # Slice 0 (1, 0xFFFFFF)
+            - DNN_NI0=oai
+            - TYPE0=IPv4
+            - DNN_RANGE0=12.1.1.151 - 12.1.1.253
+            - NSSAI_SST0=1
+            - SESSION_AMBR_UL0=200Mbps
+            - SESSION_AMBR_DL0=400Mbps
+            # Slice 1 (1, 1)
+            - DNN_NI1=oai.ipv4
+            - TYPE1=IPv4
+            - DNN_RANGE1=12.1.1.51 - 12.1.1.150
+            - NSSAI_SST1=1
+            - NSSAI_SD1=1
+            - SESSION_AMBR_UL1=100Mbps
+            - SESSION_AMBR_DL1=200Mbps
+            # Slice 2 (222, 123)
+            - DNN_NI2=default
+            - TYPE2=IPv4
+            - DNN_RANGE2=12.1.1.2 - 12.1.1.50
+            - NSSAI_SST2=222
+            - NSSAI_SD2=123
+            - SESSION_AMBR_UL2=50Mbps
+            - SESSION_AMBR_DL2=100Mbps
+            # Slice 3 for ims
+            - DNN_NI3=ims
+            - TYPE3=IPv4v6
+            - DNN_RANGE3=14.1.1.2 - 14.1.1.253
         extra_hosts:
-            - "gw1.vppupf.node.5gcn.mnc95.mcc208.3gppnetwork.org:192.168.70.202"
+            - "vpp-upf.node.5gcn.mnc95.mcc208.3gppnetwork.org:192.168.70.201"
         depends_on:
             - oai-amf
-        volumes:
-             - ./smf-healthcheck.sh:/openair-smf/bin/smf-healthcheck.sh
-        healthcheck:
-             test: /bin/bash -c "/openair-smf/bin/smf-healthcheck.sh"
-             interval: 10s
-             timeout: 5s
-             retries: 5
         networks:
             public_net:
                 ipv4_address: 192.168.70.133
     vpp-upf:
-        image: oai-upf-vpp:latest
         privileged: true
         container_name: "vpp-upf"
+        image: oaisoftwarealliance/oai-upf-vpp:develop
         environment:
-            - NWI_N3=access.oai.org
-            - NWI_N6=core.oai.org
-            - GW_ID=1
-            - MNC03=95
+            - IF_1_IP=192.168.70.201
+            - IF_1_TYPE=N4
+            - IF_2_IP=192.168.72.201
+            - IF_2_TYPE=N3
+            - IF_2_NWI=access.oai.org
+            - IF_3_IP=192.168.73.201
+            - IF_3_TYPE=N6
+            - IF_3_IP_REMOTE=192.168.73.135 # EXT-DN IP Address
+            - IF_3_NWI=internet.oai.org
+            - NAME=VPP-UPF
+            - MNC=95
             - MCC=208
             - REALM=3gppnetwork.org
-            - NETWORK_UE_IP=12.2.1.0/24
-            - N3_IPV4_ADDRESS_REMOTE=192.168.72.141 #   GNB  IP Address
-            - N4_IPV4_ADDRESS_REMOTE=192.168.70.133 #   SMF  IP Address
-            - N6_IPV4_ADDRESS_REMOTE=192.168.73.135 # EXT-DN IP Address
             - VPP_MAIN_CORE=0
             - VPP_CORE_WORKER=1
 #           - VPP_PLUGIN_PATH=/usr/lib64/vpp_plugins/                # RHEL7
             - VPP_PLUGIN_PATH=/usr/lib/x86_64-linux-gnu/vpp_plugins/ # Ubntu18.04
-            - INTERFACE_ACCESS=eth1
-            - INTERFACE_CORE=eth2
-            - INTERFACE_CP=eth0
-            - NSSAI_SD_0=123
-            - SST=222
+            - SNSSAI_SD=123
+            - SNSSAI_SST=222
             - DNN=default
             - REGISTER_NRF=yes
             - NRF_IP_ADDR=192.168.70.130
-            - NRF_PORT=9090
-            - HTTP_VERSION=2
+            - NRF_PORT=80
+            - HTTP_VERSION=1
         depends_on:
             - oai-nrf
         healthcheck:
@@ -287,16 +241,19 @@ services:
             public_net_core:
                 ipv4_address: 192.168.73.134
     oai-ext-dn:
-        image: ubuntu:bionic
         privileged: true
+        init: true
         container_name: "oai-ext-dn"
+        image: oaisoftwarealliance/trf-gen-cn5g:latest
         entrypoint: /bin/bash -c \
-              "apt update; apt install -y iptables iproute2 iperf3 iputils-ping;"\
               "iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE;"\
-              "ip route add 12.2.1.0/24 via 192.168.73.202 dev eth0; sleep infinity"
-        command: ["/bin/bash", "-c", "trap : TERM INT; sleep infinity & wait"]
-        depends_on:
-            - vpp-upf
+              "ip route add 12.1.1.0/24 via 192.168.73.201 dev eth0; ip route; sleep infinity"
+        command: ["/bin/bash", "-c", "trap : SIGTERM SIGINT; sleep infinity & wait"]
+        healthcheck:
+            test: /bin/bash -c "iptables -L -t nat | grep MASQUERADE"
+            interval: 10s
+            timeout: 5s
+            retries: 5
         networks:
             public_net_core:
                 ipv4_address: 192.168.73.135

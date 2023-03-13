@@ -22,6 +22,12 @@
 [submodule "component/oai-nssf"]
 	path = component/oai-nssf
 	url = https://gitlab.eurecom.fr/oai/cn5g/oai-cn5g-nssf.git
+[submodule "component/oai-nef"]
+	path = component/oai-nef
+	url = https://gitlab.eurecom.fr/oai/cn5g/oai-cn5g-nef
+[submodule "component/oai-pcf"]
+	path = component/oai-pcf
+	url = https://gitlab.eurecom.fr/oai/cn5g/oai-cn5g-pcf.git
 [submodule "component/dsnf"]
 	path = component/dsnf
 	url = https://github.com/cablelabs/DSnF-5G-SI-Authentication.git

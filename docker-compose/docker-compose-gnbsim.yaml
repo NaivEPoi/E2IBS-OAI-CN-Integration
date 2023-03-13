@@ -30,7 +30,7 @@ services:
             public_net:
                 ipv4_address: 192.168.70.156
         healthcheck:
-            test: /bin/bash -c "ifconfig gtp-gnb"
+            test: /bin/bash -c "ip address show dev gtp-gnb"
             interval: 10s
             timeout: 5s
             retries: 5
@@ -64,7 +64,7 @@ services:
             public_net:
                 ipv4_address: 192.168.70.157
         healthcheck:
-            test: /bin/bash -c "ifconfig gtp-gnb"
+            test: /bin/bash -c "ip address show dev gtp-gnb"
             interval: 10s
             timeout: 5s
             retries: 5
@@ -98,7 +98,7 @@ services:
             public_net:
                 ipv4_address: 192.168.70.158
         healthcheck:
-            test: /bin/bash -c "ifconfig gtp-gnb"
+            test: /bin/bash -c "ip address show dev gtp-gnb"
             interval: 10s
             timeout: 5s
             retries: 5
@@ -132,7 +132,7 @@ services:
             public_net:
                 ipv4_address: 192.168.70.159
         healthcheck:
-            test: /bin/bash -c "ifconfig gtp-gnb"
+            test: /bin/bash -c "ip address show dev gtp-gnb"
             interval: 10s
             timeout: 5s
             retries: 5
@@ -166,10 +166,11 @@ services:
             public_net:
                 ipv4_address: 192.168.70.160
         healthcheck:
-            test: /bin/bash -c "ifconfig gtp-gnb"
+            test: /bin/bash -c "ip address show dev gtp-gnb"
             interval: 10s
             timeout: 5s
             retries: 5
+## This version of gnbsim connects with AMF using, AMF FQDN not with AMF ip-addres (which is good for container world)
     gnbsim-fqdn:
         container_name: gnbsim-fqdn
         image: gnbsim:latest
@@ -198,7 +199,7 @@ services:
         networks:
             public_net:
         healthcheck:
-            test: /bin/bash -c "ifconfig gtp-gnb"
+            test: /bin/bash -c "ip address show dev gtp-gnb"
             interval: 10s
             timeout: 5s
             retries: 5
