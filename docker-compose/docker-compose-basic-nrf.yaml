@@ -134,9 +134,9 @@ services:
             - NRF_FQDN=oai-nrf
             - AUSF_IPV4_ADDRESS=192.168.70.138
             - AUSF_FQDN=oai-ausf
-            - DSNF_IPV4_ADDRESS=192.168.70.140
-            - DSNF_PORT=9898
-            - DSNF_API_NAME=getKey
+            - CPKG_IPV4_ADDRESS=192.168.70.140
+            - CPKG_PORT=9898
+            - CPKG_API_NAME=keyext
             - UDM_IPV4_ADDRESS=192.168.70.137
             - UDM_FQDN=oai-udm
         depends_on:
@@ -259,9 +259,9 @@ services:
         networks:
             public_net:
                 ipv4_address: 192.168.70.135
-    dsnf:
-        container_name: "dsnf"
-        image: dsnf
+    cpkg:
+        container_name: "cpkg"
+        image: cpkg
         depends_on:
             - oai-ext-dn
         networks:

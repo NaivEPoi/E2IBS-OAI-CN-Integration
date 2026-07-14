@@ -1,0 +1,16 @@
+# Overlay for the self-contained E2IBS demo: the gNB is its own PKG (no Core-PKG
+# key request) and the UE uses the compiled-in identity. Apply on top of the base
+# compose:
+#
+#   docker compose \
+#     -f docker-compose/docker-compose-e2ibs-rfsim.yaml \
+#     -f docker-compose/docker-compose-e2ibs-selfcontained.override.yaml up -d
+#
+# The CPKG service stays up but is idle (the gNB never sends a Keyext_Request).
+services:
+    oai-gnb:
+        environment:
+            USE_ADDITIONAL_OPTIONS: --sa -E --rfsim --e2ibs-selfcontained --log_config.global_log_options level,nocolor,time
+    oai-nr-ue:
+        environment:
+            USE_ADDITIONAL_OPTIONS: -E --sa --rfsim -r 106 --numerology 1 -C 3619200000 --thresh 100000000 --e2ibs-selfcontained --nokrnmod --log_config.global_log_options level,nocolor,time

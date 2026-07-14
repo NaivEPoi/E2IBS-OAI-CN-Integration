@@ -28,9 +28,9 @@
 [submodule "component/oai-pcf"]
 	path = component/oai-pcf
 	url = https://gitlab.eurecom.fr/oai/cn5g/oai-cn5g-pcf.git
-[submodule "component/dsnf"]
-	path = component/dsnf
-	url = https://github.com/cablelabs/DSnF-5G-SI-Authentication.git
+[submodule "component/cpkg"]
+	path = component/cpkg
+	url = https://github.com/NaivEPoi/E2IBS-CPKG.git
 [submodule "component/oai-amf"]
 	path = component/oai-amf
-	url = https://github.com/cablelabs/OAI-CN-AMF-5G-SI-Authentication
+	url = https://github.com/NaivEPoi/E2IBS-OAI-AMF.git

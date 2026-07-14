@@ -1,0 +1,8 @@
+# Overlay that puts the gNB into E2IBS key-extraction benchmark mode: right after
+# NG Setup it fires ${KEYEXT_N:-1000} Keyext requests at the Core-PKG (sequentially,
+# each response triggers the next) and logs the end-to-end delay. Apply on top of
+# the base compose (see scripts/bench_keyext.sh).
+services:
+    oai-gnb:
+        environment:
+            USE_ADDITIONAL_OPTIONS: --sa -E --rfsim --e2ibs-keyext-bench ${KEYEXT_N:-1000} --log_config.global_log_options level,nocolor,time
